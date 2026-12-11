@@ -13,6 +13,22 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 make_shot.py
       - uses: DocSpring/visualci-action@v1
+        id: visualci
         if: ${{ !cancelled() }}
         with:
           upload: screenshots
+      - name: The build received visualci.yml
+        if: ${{ !cancelled() }}
+        env:
+          BUILD: ${{ steps.visualci.outputs.build-id }}
+        run: |
+          token=$(cat "$RUNNER_TEMP/visualci-oidc-default/token")
+          echo "::add-mask::$token"
+          for _ in $(seq 1 30); do
+            body=$(curl -fsS -H "Authorization: Bearer $token" "https://api.visualci.com/api/v1/builds/$BUILD")
+            [ "$(echo "$body" | jq -r .reviewable)" = true ] && break
+            sleep 5
+          done
+          echo "$body" | jq '{number, state, warnings}'
+          echo "$body" | jq -e '.warnings | any(test("config-canary"))' >/dev/null ||
+            { echo "::error::The build has no warning about the config-canary rule: it didn't receive visualci.yml"; exit 1; }

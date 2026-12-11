@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://visualci.com/visualci.schema.json
+# A rule that matches no snapshot on purpose: every build lists it in its warnings, which proves the build received
+# this file. The workflow's last step fails when that warning is missing.
+ignore:
+  - snapshots: "config-canary/**"
+    region: { bottom: 1 }
